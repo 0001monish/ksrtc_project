@@ -18,4 +18,8 @@ router.delete("/routes/:id", adminController.deleteRoute);
 
 router.get("/schedule", adminController.getSchedules);
 router.post("/conductors", adminController.createConductor);
+router.get("/conductors", adminController.getAllConductors);
+router.post("/conductors", adminController.createConductor);
+router.put("/conductors/:id", adminController.updateConductor);
+router.patch("/conductors/:id/active", adminController.setConductorActive);
 module.exports = router;

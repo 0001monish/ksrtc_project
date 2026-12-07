@@ -19,13 +19,17 @@ class _AdminSchedulesScreenState extends State<AdminSchedulesScreen> {
   Future<void> fetchSchedules() async {
     setState(() => loading = true);
 
-    final token = await StorageService.getToken();
-
     try {
+      final token = await StorageService.getToken();
+
+      if (!mounted) return;
+
       final response = await http.get(
         ApiService.url("/admin/schedule"),
         headers: {"Authorization": "Bearer $token"},
       );
+
+      if (!mounted) return;
 
       final data = jsonDecode(response.body);
 
@@ -34,6 +38,8 @@ class _AdminSchedulesScreenState extends State<AdminSchedulesScreen> {
         schedules = data is List ? data : [];
       });
     } catch (e) {
+      if (!mounted) return;
+
       setState(() => loading = false);
 
       ScaffoldMessenger.of(
@@ -106,18 +112,14 @@ class _AdminSchedulesScreenState extends State<AdminSchedulesScreen> {
                             ),
                           ],
                         ),
-
                         const SizedBox(height: 12),
-
                         Text("Bus Type: ${item["bus_type"] ?? "N/A"}"),
                         Text("Route: ${item["route_name"] ?? "N/A"}"),
                         Text(
                           "${item["source"] ?? ""} → ${item["destination"] ?? ""}",
                           style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
-
                         const Divider(height: 24),
-
                         Row(
                           children: [
                             const Icon(Icons.access_time, size: 18),
@@ -125,9 +127,7 @@ class _AdminSchedulesScreenState extends State<AdminSchedulesScreen> {
                             Text("Departure: ${item["departure_time"]}"),
                           ],
                         ),
-
                         const SizedBox(height: 6),
-
                         Row(
                           children: [
                             const Icon(Icons.flag, size: 18),

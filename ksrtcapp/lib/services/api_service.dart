@@ -7,7 +7,7 @@ import 'package:ksrtcapp/services/storage_service.dart';
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://localhost:5001',
+    defaultValue: 'http://10.135.86.233:5001',
   );
 
   static Uri url(String endpoint) {

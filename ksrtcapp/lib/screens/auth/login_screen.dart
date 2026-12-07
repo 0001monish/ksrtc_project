@@ -70,7 +70,6 @@ class _LoginScreenState extends State<LoginScreen> {
       debugPrint("LOGIN STARTED: $selectedRole");
       debugPrint("LOGIN ENDPOINT: $endpoint");
 
-      // Use the common ApiService with a 15-second timeout.
       final response = await ApiService.post(endpoint, {
         "email": email,
         "password": password,
@@ -102,7 +101,6 @@ class _LoginScreenState extends State<LoginScreen> {
         throw Exception("Invalid role returned by server.");
       }
 
-      // Save authentication details.
       await StorageService.saveToken(token);
       await StorageService.saveRole(role);
 
@@ -116,7 +114,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
       debugPrint("LOGIN SUCCESS: $role");
 
-      // Navigate to the correct dashboard.
       switch (role) {
         case "ADMIN":
           Navigator.pushReplacement(
@@ -185,7 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 const SizedBox(height: 24),
 
                 DropdownButtonFormField<String>(
-                  value: selectedRole,
+                  initialValue: selectedRole,
                   decoration: const InputDecoration(
                     labelText: "Login as",
                     border: OutlineInputBorder(),

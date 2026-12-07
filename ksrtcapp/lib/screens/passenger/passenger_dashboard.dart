@@ -28,7 +28,7 @@ class _PassengerDashboardState extends State<PassengerDashboard> {
         contentPadding: const EdgeInsets.all(16),
         leading: CircleAvatar(
           radius: 28,
-          backgroundColor: Colors.red.withOpacity(0.12),
+          backgroundColor: Colors.red.withValues(alpha: 0.12),
           child: Icon(icon, color: Colors.red, size: 30),
         ),
         title: Text(
@@ -45,7 +45,7 @@ class _PassengerDashboardState extends State<PassengerDashboard> {
     );
   }
 
-  Future<void> logout(BuildContext context) async {
+  Future<void> logout() async {
     await StorageService.clear();
 
     if (!mounted) return;
@@ -61,7 +61,6 @@ class _PassengerDashboardState extends State<PassengerDashboard> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xffF5F7FA),
-
       appBar: AppBar(
         title: const Text("KSRTC Passenger"),
         backgroundColor: Colors.red,
@@ -70,11 +69,10 @@ class _PassengerDashboardState extends State<PassengerDashboard> {
           IconButton(
             icon: const Icon(Icons.logout),
             tooltip: "Logout",
-            onPressed: () => logout(context),
+            onPressed: logout,
           ),
         ],
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -110,7 +108,6 @@ class _PassengerDashboardState extends State<PassengerDashboard> {
                 ],
               ),
             ),
-
             const SizedBox(height: 24),
 
             // Search buses

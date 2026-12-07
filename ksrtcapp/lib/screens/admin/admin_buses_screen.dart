@@ -109,6 +109,42 @@ class _AdminBusesScreenState extends State<AdminBusesScreen> {
   bool loadingBuses = true;
 
   List<Map<String, dynamic>> buses = [];
+  String searchQuery = '';
+
+  List<Map<String, dynamic>> get filteredBuses {
+    final query = searchQuery.trim().toLowerCase();
+
+    if (query.isEmpty) return buses;
+
+    return buses.where((bus) {
+      final busDetails = [
+        bus['bus_number'],
+        bus['bus_type'],
+        bus['operator_name'],
+        bus['capacity'],
+      ].join(' ').toLowerCase();
+
+      final busMatches = busDetails.contains(query);
+
+      final schedules = (bus['schedules'] as List? ?? []);
+
+      final scheduleMatches = schedules.any((schedule) {
+        if (schedule is! Map) return false;
+
+        final searchableText = [
+          schedule['route_name'],
+          schedule['source'],
+          schedule['destination'],
+          schedule['route_type'],
+        ].join(' ').toLowerCase();
+
+        return searchableText.contains(query);
+      });
+
+      return busMatches || scheduleMatches;
+    }).toList();
+  }
+
   @override
   void initState() {
     super.initState();
@@ -483,6 +519,7 @@ class _AdminBusesScreenState extends State<AdminBusesScreen> {
                                   removed.dispose();
                                 });
                               },
+
                               onActiveChanged: (value) {
                                 setDialogState(() {
                                   schedule.isActive = value;
@@ -1223,6 +1260,8 @@ class _AdminBusesScreenState extends State<AdminBusesScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
+    final results = filteredBuses;
+
     if (buses.isEmpty) {
       return RefreshIndicator(
         onRefresh: fetchBuses,
@@ -1236,13 +1275,34 @@ class _AdminBusesScreenState extends State<AdminBusesScreen> {
       );
     }
 
+    if (results.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: fetchBuses,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            SizedBox(height: 150),
+            Center(
+              child: Column(
+                children: [
+                  Icon(Icons.search_off, size: 48, color: Colors.grey),
+                  SizedBox(height: 12),
+                  Text('No matching buses found'),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     return RefreshIndicator(
       onRefresh: fetchBuses,
       child: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: buses.length,
+        itemCount: results.length,
         itemBuilder: (context, index) {
-          return buildBusCard(buses[index]);
+          return buildBusCard(results[index]);
         },
       ),
     );
@@ -1270,7 +1330,41 @@ class _AdminBusesScreenState extends State<AdminBusesScreen> {
         ],
       ),
 
-      body: buildBusesList(),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            child: TextField(
+              onChanged: (value) {
+                setState(() {
+                  searchQuery = value;
+                });
+              },
+              decoration: InputDecoration(
+                hintText: 'Search bus number, route, source or destination',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: searchQuery.isNotEmpty
+                    ? IconButton(
+                        onPressed: () {
+                          setState(() {
+                            searchQuery = '';
+                          });
+                        },
+                        icon: const Icon(Icons.clear),
+                      )
+                    : null,
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: BorderSide.none,
+                ),
+              ),
+            ),
+          ),
+          Expanded(child: buildBusesList()),
+        ],
+      ),
 
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showBusForm(),

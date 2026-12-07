@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-
+import 'admin_conductors_screen.dart';
 import '../../services/storage_service.dart';
 import '../auth/login_screen.dart';
 import 'admin_buses_screen.dart';
-import 'admin_schedules_screen.dart';
 
 class AdminDashboard extends StatelessWidget {
   const AdminDashboard({super.key});
@@ -22,7 +21,7 @@ class AdminDashboard extends StatelessWidget {
         contentPadding: const EdgeInsets.all(14),
         leading: CircleAvatar(
           radius: 26,
-          backgroundColor: Colors.red.withOpacity(0.12),
+          backgroundColor: Colors.red.withValues(alpha: 0.12),
           child: Icon(icon, color: Colors.red, size: 28),
         ),
         title: Text(
@@ -128,28 +127,18 @@ class AdminDashboard extends StatelessWidget {
               },
             ),
 
-            // Manage Schedules
-            buildCard(
-              icon: Icons.schedule,
-              title: 'Manage Schedules',
-              subtitle: 'View schedules, departure times and arrival times',
-              onTap: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const AdminSchedulesScreen(),
-                  ),
-                );
-              },
-            ),
-
             // Manage Conductors
             buildCard(
               icon: Icons.people,
               title: 'Manage Conductors',
               subtitle: 'View conductors, manage accounts and assign buses',
               onTap: () {
-                showComingSoon(context, 'Manage Conductors');
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const AdminConductorsScreen(),
+                  ),
+                );
               },
             ),
           ],

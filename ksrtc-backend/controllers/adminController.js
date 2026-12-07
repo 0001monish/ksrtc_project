@@ -871,3 +871,213 @@ exports.createConductor = async (req, res) => {
     });
   }
 };
+// GET /admin/conductors
+exports.getAllConductors = async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        conductor_id,
+        full_name,
+        email,
+        phone,
+        is_active,
+        created_at
+      FROM conductors
+      ORDER BY conductor_id DESC;
+    `);
+
+    return res.status(200).json({
+      conductors: result.rows,
+    });
+  } catch (error) {
+    console.error("getAllConductors:", error);
+    return res.status(500).json({
+      message: "Failed to fetch conductors.",
+    });
+  }
+};
+// PUT /admin/conductors/:id
+exports.updateConductor = async (req, res) => {
+  const conductorId = Number(req.params.id);
+
+  if (!Number.isInteger(conductorId) || conductorId <= 0) {
+    return res.status(400).json({
+      message: "Invalid conductor ID.",
+    });
+  }
+
+  const { full_name, email, phone } = req.body;
+  const hasPhone = Object.prototype.hasOwnProperty.call(req.body, "phone");
+
+  if (full_name === undefined && email === undefined && !hasPhone) {
+    return res.status(400).json({
+      message: "No conductor details provided.",
+    });
+  }
+
+  if (full_name !== undefined && !full_name.trim()) {
+    return res.status(400).json({
+      message: "Full name cannot be empty.",
+    });
+  }
+
+  if (email !== undefined && !email.trim()) {
+    return res.status(400).json({
+      message: "Email cannot be empty.",
+    });
+  }
+
+  const values = [];
+  const updates = [];
+
+  const addUpdate = (column, value) => {
+    values.push(value);
+    updates.push(`${column} = $${values.length}`);
+  };
+
+  if (full_name !== undefined) {
+    addUpdate("full_name", full_name.trim());
+  }
+
+  if (email !== undefined) {
+    const normalizedEmail = email.trim().toLowerCase();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)) {
+      return res.status(400).json({
+        message: "Invalid email address.",
+      });
+    }
+
+    addUpdate("email", normalizedEmail);
+  }
+
+  if (hasPhone) {
+    addUpdate("phone", phone?.trim() || null);
+  }
+
+  values.push(conductorId);
+
+  try {
+    const result = await pool.query(
+      `
+        UPDATE conductors
+        SET ${updates.join(", ")}
+        WHERE conductor_id = $${values.length}
+        RETURNING
+          conductor_id,
+          full_name,
+          email,
+          phone,
+          is_active,
+          created_at;
+      `,
+      values,
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        message: "Conductor not found.",
+      });
+    }
+
+    return res.status(200).json({
+      message: "Conductor updated successfully.",
+      conductor: result.rows[0],
+    });
+  } catch (error) {
+    console.error("updateConductor:", error);
+
+    if (error.code === "23505") {
+      return res.status(409).json({
+        message: "Email or phone number already exists.",
+      });
+    }
+
+    return res.status(500).json({
+      message: "Failed to update conductor.",
+    });
+  }
+};
+// PATCH /admin/conductors/:id/active
+exports.setConductorActive = async (req, res) => {
+  const conductorId = Number(req.params.id);
+  const { is_active } = req.body;
+
+  if (!Number.isInteger(conductorId) || conductorId <= 0) {
+    return res.status(400).json({
+      message: "Invalid conductor ID.",
+    });
+  }
+
+  if (typeof is_active !== "boolean") {
+    return res.status(400).json({
+      message: "is_active must be true or false.",
+    });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query("BEGIN");
+
+    const result = await client.query(
+      `
+        UPDATE conductors
+        SET is_active = $1
+        WHERE conductor_id = $2
+        RETURNING
+          conductor_id,
+          full_name,
+          email,
+          phone,
+          is_active;
+      `,
+      [is_active, conductorId],
+    );
+
+    if (result.rows.length === 0) {
+      await client.query("ROLLBACK");
+
+      return res.status(404).json({
+        message: "Conductor not found.",
+      });
+    }
+
+    let endedSessions = 0;
+
+    if (!is_active) {
+      const sessions = await client.query(
+        `
+          UPDATE conductor_sessions
+          SET
+            is_active = FALSE,
+            logout_time = COALESCE(logout_time, NOW())
+          WHERE conductor_id = $1
+            AND is_active = TRUE;
+        `,
+        [conductorId],
+      );
+
+      endedSessions = sessions.rowCount;
+    }
+
+    await client.query("COMMIT");
+
+    return res.status(200).json({
+      message: is_active
+        ? "Conductor activated successfully."
+        : "Conductor deactivated successfully.",
+      conductor: result.rows[0],
+      ended_sessions: endedSessions,
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("setConductorActive:", error);
+
+    return res.status(500).json({
+      message: "Failed to update conductor status.",
+    });
+  } finally {
+    client.release();
+  }
+};

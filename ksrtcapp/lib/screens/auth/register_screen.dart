@@ -69,6 +69,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         }),
       );
 
+      if (!mounted) return;
+
       final data = jsonDecode(response.body);
 
       setState(() => loading = false);
@@ -90,6 +92,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         );
       }
     } catch (e) {
+      if (!mounted) return;
+
       setState(() => loading = false);
 
       ScaffoldMessenger.of(
@@ -108,6 +112,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
         borderSide: const BorderSide(color: Colors.red, width: 1.5),
       ),
     );
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    emailController.dispose();
+    phoneController.dispose();
+    passwordController.dispose();
+    confirmPasswordController.dispose();
+    super.dispose();
   }
 
   @override
@@ -167,7 +181,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         hidePassword ? Icons.visibility : Icons.visibility_off,
                       ),
                       onPressed: () {
-                        setState(() => hidePassword = !hidePassword);
+                        setState(() {
+                          hidePassword = !hidePassword;
+                        });
                       },
                     ),
                   ),
@@ -189,9 +205,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                 : Icons.visibility_off,
                           ),
                           onPressed: () {
-                            setState(
-                              () => hideConfirmPassword = !hideConfirmPassword,
-                            );
+                            setState(() {
+                              hideConfirmPassword = !hideConfirmPassword;
+                            });
                           },
                         ),
                       ),
