@@ -31,7 +31,7 @@ pipeline {
                 ]) {
                     bat '''
                         @echo off
-                        echo %DOCKERHUB_PASSWORD% | docker login -u %DOCKERHUB_USERNAME% --password-stdin
+                        powershell -NoProfile -NonInteractive -Command "$env:DOCKERHUB_PASSWORD | docker login --username $env:DOCKERHUB_USERNAME --password-stdin"
                         if errorlevel 1 exit /b 1
 
                         docker push %DOCKER_IMAGE%
