@@ -58,4 +58,31 @@ pipeline {
             }
         }
     }
+        post {
+        success {
+            withCredentials([
+                string(
+                    credentialsId: 'discord-webhook',
+                    variable: 'DISCORD_WEBHOOK'
+                )
+            ]) {
+                bat '''
+                    powershell -NoProfile -NonInteractive -Command "$payload = @{ content = 'SUCCESS: KSRTC CI/CD Pipeline completed. Job: ' + $env:JOB_NAME + ' | Build: #' + $env:BUILD_NUMBER + ' | Render deployment triggered. ' + $env:BUILD_URL } | ConvertTo-Json -Compress; Invoke-RestMethod -Uri $env:DISCORD_WEBHOOK -Method Post -ContentType 'application/json' -Body $payload"
+                '''
+            }
+        }
+
+        failure {
+            withCredentials([
+                string(
+                    credentialsId: 'discord-webhook',
+                    variable: 'DISCORD_WEBHOOK'
+                )
+            ]) {
+                bat '''
+                    powershell -NoProfile -NonInteractive -Command "$payload = @{ content = 'FAILED: KSRTC CI/CD Pipeline failed. Job: ' + $env:JOB_NAME + ' | Build: #' + $env:BUILD_NUMBER + ' | Check Jenkins: ' + $env:BUILD_URL } | ConvertTo-Json -Compress; Invoke-RestMethod -Uri $env:DISCORD_WEBHOOK -Method Post -ContentType 'application/json' -Body $payload"
+                '''
+            }
+        }
+    }
 }
