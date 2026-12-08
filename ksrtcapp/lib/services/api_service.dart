@@ -7,7 +7,7 @@ import 'package:ksrtcapp/services/storage_service.dart';
 class ApiService {
   static const String baseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://10.135.86.233:5001',
+    defaultValue: 'https://ksrtc-backend-latest-1.onrender.com',
   );
 
   static Uri url(String endpoint) {
