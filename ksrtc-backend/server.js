@@ -5,6 +5,8 @@ const cors = require("cors");
 const http = require("http");
 const { Server } = require("socket.io");
 
+const { register, metricsMiddleware } = require("./metrics");
+
 const passengerRoutes = require("./routes/passengerRoutes");
 const authRoutes = require("./routes/authRoutes");
 const conductorRoutes = require("./routes/conductorRoutes");
@@ -32,6 +34,7 @@ app.use(
 );
 
 app.use(express.json());
+app.use(metricsMiddleware);
 
 app.use((req, res, next) => {
   req.io = io;
@@ -42,6 +45,16 @@ app.get("/", (req, res) => {
   res.json({
     message: "KSRTC Smart Bus Tracking API is running.",
   });
+});
+
+app.get("/metrics", async (req, res) => {
+  try {
+    res.set("Content-Type", register.contentType);
+    res.end(await register.metrics());
+  } catch (error) {
+    console.error("Metrics error:", error);
+    res.status(500).end("Unable to collect metrics");
+  }
 });
 
 app.use("/auth", authRoutes);
