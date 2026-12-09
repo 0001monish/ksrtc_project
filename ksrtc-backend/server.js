@@ -48,6 +48,15 @@ app.get("/", (req, res) => {
 });
 
 app.get("/metrics", async (req, res) => {
+  const monitoringToken = process.env.MONITORING_TOKEN;
+
+  if (
+    !monitoringToken ||
+    req.headers.authorization !== `Bearer ${monitoringToken}`
+  ) {
+    return res.status(401).send("Unauthorized");
+  }
+
   try {
     res.set("Content-Type", register.contentType);
     res.end(await register.metrics());
