@@ -2,7 +2,18 @@ global:
   scrape_interval: 15s
 
 scrape_configs:
-  - job_name: "ksrtc-backend"
+  # Local backend monitoring
+  - job_name: "ksrtc-backend-local"
     metrics_path: "/metrics"
     static_configs:
       - targets: ["host.docker.internal:5001"]
+
+  # Render production backend monitoring
+  - job_name: "ksrtc-backend-render"
+    scheme: https
+    metrics_path: "/metrics"
+    authorization:
+      type: Bearer
+      credentials_file: /etc/prometheus/secrets/monitoring_token
+    static_configs:
+      - targets: ["ksrtc-backend-latest-1.onrender.com"]
