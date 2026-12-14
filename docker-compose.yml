@@ -1,0 +1,15 @@
+services:
+  ksrtc-backend:
+    build:
+      context: ./ksrtc-backend
+      dockerfile: Dockerfile
+
+    container_name: ksrtc-backend
+
+    ports:
+      - "5001:5001"
+
+    env_file:
+      - ./ksrtc-backend/.env
+
+    restart: unless-stopped
